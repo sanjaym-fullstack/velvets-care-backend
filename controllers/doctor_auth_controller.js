@@ -17,6 +17,7 @@ const {
     DEFAULT_OTP,
     MSG_ALREADY_USER,
 } = require('../helpers/phone_helper');
+const { getDoctorClinics } = require('./clinic_controller');
 
 const doctor_request_otp = async (req, res) => {
     try {
@@ -449,7 +450,8 @@ const getDoctorProfile = async (req, res) => {
             ...doctor,
             profile_image: doctor.profile_image?.files_url
                 ? await FileFunctions.getFromS3(doctor.profile_image.files_url)
-                : null
+                : null,
+            clinics: await getDoctorClinics(session_doctor.doctor_id)
         };
 
         return res.response({

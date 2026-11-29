@@ -21,6 +21,7 @@ const fs = require('fs')
 
 const { FileFunctions } = require('../helpers');
 const { normalizePhone, isUserPhone, ensureAccount, MSG_ALREADY_USER } = require('../helpers/phone_helper');
+const { getDoctorClinics } = require('./clinic_controller');
 const { ComplianceInquiriesContextImpl } = require('twilio/lib/rest/trusthub/v1/complianceInquiries');
 const { default: ClientCapability } = require('twilio/lib/jwt/ClientCapability');
 const { off } = require('../config/mailer');
@@ -761,6 +762,7 @@ const fetch_single_doctor = async (req, h) => {
             doctor_id: d.id
           }
         }),
+        clinics: await getDoctorClinics(d.id),
         profile_image: d.profile_image?.files_url
           ? await FileFunctions.getFromS3(d.profile_image.files_url)
           : null,
@@ -1122,7 +1124,8 @@ const updateDoctoreDetailsByAdmin = async (req, h) => {
       registration_certificate: updatedDoctor.registration_certificate?.files_url ? await FileFunctions.getFromS3(updatedDoctor.registration_certificate.files_url) : null,
       medical_degree_certificate: updatedDoctor.medical_degree_certificate?.files_url ? await FileFunctions.getFromS3(updatedDoctor.medical_degree_certificate.files_url) : null,
       government_id: updatedDoctor.government_id_file?.files_url ? await FileFunctions.getFromS3(updatedDoctor.government_id_file.files_url) : null,
-      pan_card: updatedDoctor.pan_card_file?.files_url ? await FileFunctions.getFromS3(updatedDoctor.pan_card_file.files_url) : null
+      pan_card: updatedDoctor.pan_card_file?.files_url ? await FileFunctions.getFromS3(updatedDoctor.pan_card_file.files_url) : null,
+      clinics: await getDoctorClinics(doctor_id)
     };
 
     return h.response({

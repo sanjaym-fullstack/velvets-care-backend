@@ -16,6 +16,7 @@ module.exports = (sequelize, DataTypes) => {
   }
   CLINICS.init({
     name: DataTypes.STRING,
+    google_map_link: DataTypes.STRING,
     street: DataTypes.STRING,
     floor_number: DataTypes.STRING,
     area: DataTypes.STRING,

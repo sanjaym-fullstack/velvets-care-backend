@@ -12,6 +12,7 @@ module.exports = {
   Adresses: require('./address'),
   Clinics: require('./clinics'),
   Clinicdoctors: require('./clinicdoctors'),
+  Clinicimages: require('./clinicimages'),
   Appointments: require('./appointment'),
   Reviews: require('./reviews'),
   Specialization: require('./specialization'),

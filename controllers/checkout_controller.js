@@ -95,13 +95,19 @@ const createCheckout = async (req, res) => {
             currency: 'INR'
         });
 
-        // Send Email Notification to User
+        // Send Email Notification to User (optional — phone-only users have no email)
         const user = await Users.findByPk(session_user.user_id);
-        const subject = 'Order Placed Successfully';
-        const message = `Hi ${user.name}, your order #${order.id} has been placed.`;
-        await MailFunctions.sendHtmlMailToSingleReceiver(
-            user.email, user.name, process.env.MAIL_USER, 'Velvets Care', subject, message
-        );
+        if (user?.email) {
+            try {
+                const subject = 'Order Placed Successfully';
+                const message = `Hi ${user.name}, your order #${order.id} has been placed.`;
+                await MailFunctions.sendHtmlMailToSingleReceiver(
+                    user.email, user.name, process.env.MAIL_USER, 'Velvets Care', subject, message
+                );
+            } catch (e) {
+                console.error('Order confirmation email failed:', e.message);
+            }
+        }
 
         NotificationHelper.sendToUser(session_user.user_id,
             'Order Placed',
