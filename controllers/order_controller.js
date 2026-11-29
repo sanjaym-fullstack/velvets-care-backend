@@ -218,11 +218,17 @@ const updateOrderStatus = async (req, res) => {
 
         await Orders.update({ status }, { where: { id } });
 
-        await MailFunctions.sendHtmlMailToSingleReceiver(
-            order.user.email, order.user.name,
-            process.env.MAIL_USER, 'Velvets Care',
-            subject, message
-        );
+        if (order.user?.email) {
+            try {
+                await MailFunctions.sendHtmlMailToSingleReceiver(
+                    order.user.email, order.user.name,
+                    process.env.MAIL_USER, 'Velvets Care',
+                    subject, message
+                );
+            } catch (e) {
+                console.error('Order status email failed:', e.message);
+            }
+        }
 
         // Send specific notification based on status (one notification only)
         if (status === 'shipped') {

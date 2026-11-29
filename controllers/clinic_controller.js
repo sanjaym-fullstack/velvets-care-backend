@@ -10,6 +10,7 @@ const {
 const {
     Clinics,
     Clinicdoctors,
+    Clinicimages,
     Otps,
     Files
 } = require('../models')
@@ -82,6 +83,117 @@ const createClinic = async (req, res) => {
     }
 }
 
+const getDoctorClinics = async (doctor_id) => {
+    const links = await Clinicdoctors.findAll({
+        where: { doctor_id },
+        attributes: ['clinic_id'],
+        raw: true
+    });
+    const clinic_ids = [...new Set(links.map(link => link.clinic_id))];
+    if (!clinic_ids.length) return [];
+
+    const clinics = await Clinics.findAll({
+        where: { id: { [Op.in]: clinic_ids } },
+        order: [['id', 'DESC']],
+        raw: true
+    });
+    if (!clinics.length) return [];
+
+    const imageRows = await Clinicimages.findAll({
+        where: { clinic_id: { [Op.in]: clinic_ids } },
+        order: [['id', 'ASC']],
+        raw: true
+    });
+    const imagesByClinic = {};
+    imageRows.forEach(row => {
+        if (!imagesByClinic[row.clinic_id]) imagesByClinic[row.clinic_id] = [];
+        imagesByClinic[row.clinic_id].push(row.file_url);
+    });
+
+    return Promise.all(clinics.map(async clinic => ({
+        ...clinic,
+        images: await Promise.all(
+            (imagesByClinic[clinic.id] || []).map(key => FileFunctions.getFromS3(key))
+        )
+    })));
+}
+
+const addDoctorClinic = async (req, res) => {
+    try {
+        const session_user = req.headers.user;
+        if (!session_user) throw new Error('Session expired');
+        if (!session_user.doctor_id) throw new Error('Doctor access required');
+
+        const { name, google_map_link, phone, images: rawImages } = req.payload;
+
+        const clinic = await Clinics.create({
+            name,
+            google_map_link,
+            phone: phone || null
+        });
+
+        await Clinicdoctors.create({
+            doctor_id: session_user.doctor_id,
+            clinic_id: clinic.id
+        });
+
+        const files = rawImages ? (Array.isArray(rawImages) ? rawImages : [rawImages]) : [];
+        const uploadedImages = await Promise.all(files.map(async (file) => {
+            const uploaded = await FileFunctions.uploadToS3(file.filename, 'uploads/clinic_images', fs.readFileSync(file.path));
+            await Clinicimages.create({
+                clinic_id: clinic.id,
+                file_url: uploaded.key,
+                extension: uploaded.key.split('.').pop(),
+                original_name: file.filename,
+                size: fs.statSync(file.path).size
+            });
+            return FileFunctions.getFromS3(uploaded.key);
+        }));
+
+        return res.response({
+            success: true,
+            message: 'Clinic added successfully',
+            data: {
+                ...clinic.toJSON(),
+                images: uploadedImages
+            }
+        }).code(200);
+
+    } catch (error) {
+        console.log(error);
+        return res.response({
+            success: false,
+            message: error.message || 'Something went wrong',
+        }).code(200);
+    }
+}
+
+const getMyClinics = async (req, res) => {
+    try {
+        const session_user = req.headers.user;
+        if (!session_user) throw new Error('Session expired');
+        if (!session_user.doctor_id) throw new Error('Doctor access required');
+
+        const clinics = await getDoctorClinics(session_user.doctor_id);
+
+        return res.response({
+            success: true,
+            message: 'Clinics fetched successfully',
+            data: clinics
+        }).code(200);
+
+    } catch (error) {
+        console.log(error);
+        return res.response({
+            success: false,
+            message: error.message || 'Something went wrong',
+        }).code(200);
+    }
+}
+
 module.exports = {
-    createClinic
+    createClinic,
+    addDoctorClinic,
+    getMyClinics,
+    getDoctorClinics
 }

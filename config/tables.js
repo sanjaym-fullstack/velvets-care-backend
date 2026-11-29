@@ -11,6 +11,7 @@ module.exports = {
     Adresses: 'addresses',
     Clinics: 'clinics',
     Clinicdoctors: 'clinicdoctors',
+    Clinicimages: 'clinic_images',
     Appointments: 'appointments',
     Reviews: 'reviews',
     DoctorSpecializations: 'doctor_specializations',

@@ -75,7 +75,28 @@ const clinicValidator = Joi.object({
       }),
 });
 
-module.exports ={
+const doctorClinicValidator = Joi.object({
+    name: Joi.string().trim().required().messages({
+        'string.base': 'Clinic name must be a string',
+        'string.empty': 'Clinic name is required',
+        'any.required': 'Clinic name is required',
+    }),
+    google_map_link: Joi.string().trim().uri({ scheme: ['http', 'https'] }).required().messages({
+        'string.base': 'Google map link must be a string',
+        'string.empty': 'Google map link is required',
+        'string.uri': 'Google map link must be a valid URL',
+        'any.required': 'Google map link is required',
+    }),
+    phone: Joi.string().trim().optional().allow('', null).messages({
+        'string.base': 'Clinic number must be a string',
+    }),
+    images: Joi.any()
+        .optional()
+        .meta({ swaggerType: 'file' })
+        .description('Clinic images'),
+});
+
+module.exports = {
     clinicValidator,
-    
+    doctorClinicValidator,
 }
