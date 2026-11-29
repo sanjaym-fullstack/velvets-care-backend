@@ -2,13 +2,12 @@ const {
     SessionValidator
 } = require('../middlewares')
 const Boom = require('@hapi/boom');
-// src/routes/authRoutes.js
 const {
     ClinicController: {
         createClinic,
         addDoctorClinic,
+        addDoctorClinicByAdmin,
         getMyClinics
-
     }
 } = require('../controllers');
 const {
@@ -16,21 +15,43 @@ const {
         clinicValidator,
         doctorClinicValidator
     },
+    DoctorValidator: {
+        fetchSingleDoctorValidator
+    },
     HeaderValidator,
 } = require('../validators');
 
-
 const tags = ["api", "Clinic"];
+
+const failAction = (request, h, err) => {
+    const errors = err.details.map(e => e.message);
+    throw Boom.badRequest(errors.join(', '));
+};
+
+const multipartPayload = {
+    maxBytes: 20 * 1024 * 1024,
+    parse: true,
+    output: 'file',
+    multipart: true,
+    allow: 'multipart/form-data'
+};
+
+const formPlugin = {
+    'hapi-swagger': {
+        payloadType: 'form'
+    }
+};
 
 module.exports = [
     {
         method: 'POST',
         path: '/clinic',
         options: {
-            description: 'Create a clinic',
+            description: 'Create clinic',
             tags,
             validate: {
-                payload: clinicValidator
+                payload: clinicValidator,
+                failAction
             }
         },
         handler: createClinic
@@ -39,7 +60,7 @@ module.exports = [
         method: 'POST',
         path: '/doctor/clinic',
         options: {
-            description: 'Add a clinic to doctor profile',
+            description: 'Add clinic',
             tags,
             pre: [
                 SessionValidator
@@ -47,23 +68,10 @@ module.exports = [
             validate: {
                 headers: HeaderValidator,
                 payload: doctorClinicValidator,
-                failAction: (request, h, err) => {
-                    const errors = err.details.map(e => e.message);
-                    throw Boom.badRequest(errors.join(', '));
-                },
+                failAction
             },
-            payload: {
-                maxBytes: 20 * 1024 * 1024,
-                parse: true,
-                output: 'file',
-                multipart: true,
-                allow: 'multipart/form-data'
-            },
-            plugins: {
-                'hapi-swagger': {
-                    payloadType: 'form'
-                }
-            },
+            payload: multipartPayload,
+            plugins: formPlugin
         },
         handler: addDoctorClinic
     },
@@ -71,19 +79,36 @@ module.exports = [
         method: 'GET',
         path: '/doctor/clinics',
         options: {
-            description: 'Get own clinics list',
+            description: 'Get my clinics',
             tags,
             pre: [
                 SessionValidator
             ],
             validate: {
                 headers: HeaderValidator,
-                failAction: (request, h, err) => {
-                    const errors = err.details.map(e => e.message);
-                    throw Boom.badRequest(errors.join(', '));
-                },
-            },
+                failAction
+            }
         },
         handler: getMyClinics
+    },
+    {
+        method: 'POST',
+        path: '/admin/doctor/{doctor_id}/clinic',
+        options: {
+            description: 'Add clinic to doctor',
+            tags,
+            pre: [
+                SessionValidator
+            ],
+            validate: {
+                headers: HeaderValidator,
+                params: fetchSingleDoctorValidator,
+                payload: doctorClinicValidator,
+                failAction
+            },
+            payload: multipartPayload,
+            plugins: formPlugin
+        },
+        handler: addDoctorClinicByAdmin
     }
 ]

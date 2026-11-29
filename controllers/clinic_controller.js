@@ -11,6 +11,7 @@ const {
     Clinics,
     Clinicdoctors,
     Clinicimages,
+    Doctors,
     Otps,
     Files
 } = require('../models')
@@ -118,45 +119,82 @@ const getDoctorClinics = async (doctor_id) => {
     })));
 }
 
+const createClinicForDoctor = async (doctor_id, payload) => {
+    const { name, google_map_link, phone, images: rawImages } = payload;
+
+    const clinic = await Clinics.create({
+        name,
+        google_map_link,
+        phone: phone || null
+    });
+
+    await Clinicdoctors.create({
+        doctor_id,
+        clinic_id: clinic.id
+    });
+
+    const files = rawImages ? (Array.isArray(rawImages) ? rawImages : [rawImages]) : [];
+    const uploadedImages = await Promise.all(files.map(async (file) => {
+        const uploaded = await FileFunctions.uploadToS3(file.filename, 'uploads/clinic_images', fs.readFileSync(file.path));
+        await Clinicimages.create({
+            clinic_id: clinic.id,
+            file_url: uploaded.key,
+            extension: uploaded.key.split('.').pop(),
+            original_name: file.filename,
+            size: fs.statSync(file.path).size
+        });
+        return FileFunctions.getFromS3(uploaded.key);
+    }));
+
+    return {
+        ...clinic.toJSON(),
+        images: uploadedImages
+    };
+}
+
 const addDoctorClinic = async (req, res) => {
     try {
         const session_user = req.headers.user;
         if (!session_user) throw new Error('Session expired');
         if (!session_user.doctor_id) throw new Error('Doctor access required');
 
-        const { name, google_map_link, phone, images: rawImages } = req.payload;
-
-        const clinic = await Clinics.create({
-            name,
-            google_map_link,
-            phone: phone || null
-        });
-
-        await Clinicdoctors.create({
-            doctor_id: session_user.doctor_id,
-            clinic_id: clinic.id
-        });
-
-        const files = rawImages ? (Array.isArray(rawImages) ? rawImages : [rawImages]) : [];
-        const uploadedImages = await Promise.all(files.map(async (file) => {
-            const uploaded = await FileFunctions.uploadToS3(file.filename, 'uploads/clinic_images', fs.readFileSync(file.path));
-            await Clinicimages.create({
-                clinic_id: clinic.id,
-                file_url: uploaded.key,
-                extension: uploaded.key.split('.').pop(),
-                original_name: file.filename,
-                size: fs.statSync(file.path).size
-            });
-            return FileFunctions.getFromS3(uploaded.key);
-        }));
+        const data = await createClinicForDoctor(session_user.doctor_id, req.payload);
 
         return res.response({
             success: true,
             message: 'Clinic added successfully',
-            data: {
-                ...clinic.toJSON(),
-                images: uploadedImages
-            }
+            data
+        }).code(200);
+
+    } catch (error) {
+        console.log(error);
+        return res.response({
+            success: false,
+            message: error.message || 'Something went wrong',
+        }).code(200);
+    }
+}
+
+const addDoctorClinicByAdmin = async (req, res) => {
+    try {
+        const session_user = req.headers.user;
+        if (!session_user) throw new Error('Session expired');
+        if (session_user.role !== 'ADMIN') throw new Error('Unauthorized');
+
+        const { doctor_id } = req.params;
+        const doctor = await Doctors.findOne({
+            where: { id: doctor_id },
+            attributes: ['id'],
+            raw: true
+        });
+        if (!doctor) throw new Error('Doctor not found');
+
+        const data = await createClinicForDoctor(doctor_id, req.payload);
+
+        return res.response({
+            success: true,
+            message: 'Clinic added successfully',
+            data
         }).code(200);
 
     } catch (error) {
@@ -194,6 +232,7 @@ const getMyClinics = async (req, res) => {
 module.exports = {
     createClinic,
     addDoctorClinic,
+    addDoctorClinicByAdmin,
     getMyClinics,
     getDoctorClinics
 }
