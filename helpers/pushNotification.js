@@ -75,12 +75,16 @@ class PushNotification {
                 );
 
                 clearTimeout(timeout);
-                const result = await response.json();
+                const result = await response.json().catch(() => ({}));
 
                 if (!response.ok) {
                     if (response.status === 401) firebaseAuthClient.invalidateToken();
-                    if ([400, 404].includes(response.status)) return result;
-                    lastError = new Error(`FCM returned ${response.status}`);
+                    const fcmMessage = result?.error?.message || `FCM returned ${response.status}`;
+                    if ([400, 403, 404].includes(response.status)) {
+                        // Permanent errors — retrying cannot help; return FCM's detail
+                        return { success: false, error: fcmMessage, userId, deviceId };
+                    }
+                    lastError = new Error(fcmMessage);
                     continue;
                 }
 
