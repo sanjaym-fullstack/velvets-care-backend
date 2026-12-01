@@ -96,7 +96,59 @@ const doctorClinicValidator = Joi.object({
         .description('Clinic images'),
 });
 
+const deleteClinicValidator = Joi.object({
+    clinic_id: Joi.number().integer().required().messages({
+        'number.base': 'Clinic ID must be a number',
+        'number.integer': 'Clinic ID must be an integer',
+        'any.required': 'Clinic ID is required',
+    }),
+}); 
+
+const deleteClinicByAdminValidator = Joi.object({
+    clinic_id: Joi.number().integer().required().messages({
+        'number.base': 'Clinic ID must be a number',
+        'number.integer': 'Clinic ID must be an integer',
+        'any.required': 'Clinic ID is required',
+    }),
+    doctor_id: Joi.number().integer().required().messages({
+        'number.base': 'Doctor ID must be a number',
+        'number.integer': 'Doctor ID must be an integer',
+        'any.required': 'Doctor ID is required',
+    }),
+});
+const updateClinicValidator = Joi.object({
+    name: Joi.string().trim().optional().messages({
+        'string.base': 'Clinic name must be a string',
+        'string.empty': 'Clinic name cannot be empty',
+    }),
+    google_map_link: Joi.string().trim().uri({ scheme: ['http', 'https'] }).optional().messages({
+        'string.base': 'Google map link must be a string',
+        'string.empty': 'Google map link cannot be empty',
+        'string.uri': 'Google map link must be a valid URL',
+    }),
+    phone: Joi.string().trim().optional().allow('', null).messages({
+        'string.base': 'Clinic number must be a string',
+    }),
+    images: Joi.any()
+        .optional()
+        .meta({ swaggerType: 'file' })
+        .description('New clinic images to add'),
+    remove_image_ids: Joi.array()
+        .items(Joi.number().integer())
+        .single()
+        .optional()
+        .messages({
+            'array.base': 'remove_image_ids must be an array of image ids',
+            'number.base': 'Image ID must be a number',
+            'number.integer': 'Image ID must be an integer',
+        }),
+}).min(1).messages({
+    'object.min': 'Send at least one field to update',
+});
 module.exports = {
     clinicValidator,
     doctorClinicValidator,
+    deleteClinicValidator,
+    deleteClinicByAdminValidator,
+    updateClinicValidator
 }

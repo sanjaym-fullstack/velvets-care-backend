@@ -1,6 +1,7 @@
 const { Users, Doctors, Notifications } = require('../models');
 const { Op } = require('sequelize');
 const { pushNotification } = require('./pushNotification');
+const { APP } = require('../config/firebaseClient');
 
 // Dedup guard: prevent sending same notification to same user within 30 seconds
 const recentNotifications = new Map();
@@ -51,7 +52,7 @@ const sendToUser = async (userId, title, body, extras = {}) => {
 
     const user = await Users.findByPk(userId);
     if (user?.fcm_token) {
-      return await pushNotification.send(user.fcm_token, title, body, null, null, extras, userId);
+      return await pushNotification.send(user.fcm_token, title, body, null, null, extras, userId, APP.USER);
     }
   } catch (error) {
     console.error(`Notification to user ${userId} failed:`, error.message);
@@ -78,7 +79,7 @@ const sendToDoctor = async (doctorId, title, body, extras = {}) => {
 
     const doctor = await Doctors.findByPk(doctorId);
     if (doctor?.fcm_token) {
-      return await pushNotification.send(doctor.fcm_token, title, body, null, null, extras, doctorId);
+      return await pushNotification.send(doctor.fcm_token, title, body, null, null, extras, doctorId, APP.DOCTOR);
     }
   } catch (error) {
     console.error(`Notification to doctor ${doctorId} failed:`, error.message);
@@ -97,7 +98,7 @@ const sendToAllUsers = async (title, body, extras = {}) => {
     return Promise.allSettled(users.map(u => {
       const key = getDedupeKey(u.id, title, body);
       if (isDuplicate(key)) return { status: 'skipped', reason: 'dedup' };
-      return pushNotification.send(u.fcm_token, title, body, null, null, extras, u.id);
+      return pushNotification.send(u.fcm_token, title, body, null, null, extras, u.id, APP.USER);
     }));
   } catch (error) {
     console.error(`Broadcast notification to users failed:`, error.message);
@@ -116,7 +117,7 @@ const sendToAllDoctors = async (title, body, extras = {}) => {
     return Promise.allSettled(doctors.map(d => {
       const key = getDedupeKey(d.id, title, body);
       if (isDuplicate(key)) return { status: 'skipped', reason: 'dedup' };
-      return pushNotification.send(d.fcm_token, title, body, null, null, extras, d.id);
+      return pushNotification.send(d.fcm_token, title, body, null, null, extras, d.id, APP.DOCTOR);
     }));
   } catch (error) {
     console.error(`Broadcast notification to doctors failed:`, error.message);
@@ -141,7 +142,7 @@ const sendToAllAdmins = async (title, body, extras = {}) => {
     return Promise.allSettled(admins.filter(a => a.fcm_token).map(a => {
       const key = getDedupeKey(a.id, title, body);
       if (isDuplicate(key)) return { status: 'skipped', reason: 'dedup' };
-      return pushNotification.send(a.fcm_token, title, body, null, null, extras, a.id);
+      return pushNotification.send(a.fcm_token, title, body, null, null, extras, a.id, APP.USER);
     }));
   } catch (error) {
     console.error(`Notification to admins failed:`, error.message);
