@@ -1,16 +1,21 @@
 const { JWT } = require('google-auth-library');
+require('dotenv/config');
 
-const {
-    FIREBASE_PRIVATE_KEY,
-    FIREBASE_PROJECT_ID,
-    FIREBASE_SERVICE_ACCOUNT_EMAIL
-} = process.env;
+// Two mobile apps share this backend, each with its own Firebase project:
+//   - USER   -> velvets-care-customer  (FIREBASE_*_USER)
+//   - DOCTOR -> velvets-care-doctor   (FIREBASE_*_DOCTOR)
+// Pick the right service account / project per recipient role.
+const APP = { USER: 'USER', DOCTOR: 'DOCTOR' };
+
+const normalizeKey = (key) => (key || '').replace(/\\n/g, '\n');
+
+const suffixFor = (app) => ((app || APP.USER).toUpperCase() === APP.DOCTOR ? '_DOCTOR' : '_USER');
 
 class FirebaseAuthClient {
-    constructor() {
+    constructor({ email, key } = {}) {
         this.client = new JWT({
-            email: FIREBASE_SERVICE_ACCOUNT_EMAIL,
-            key: (FIREBASE_PRIVATE_KEY || '').replace(/\\n/g, '\n'),
+            email,
+            key: normalizeKey(key),
             scopes: ['https://www.googleapis.com/auth/firebase.messaging'],
         });
 
@@ -56,6 +61,29 @@ class FirebaseAuthClient {
     }
 }
 
-const firebaseAuthClient = new FirebaseAuthClient();
+const clients = {};
 
-module.exports = { firebaseAuthClient, FIREBASE_PROJECT_ID };
+const getFirebaseClient = (app = APP.USER) => {
+    const suffix = suffixFor(app);
+    if (!clients[suffix]) {
+        clients[suffix] = new FirebaseAuthClient({
+            email: process.env[`FIREBASE_SERVICE_ACCOUNT_EMAIL${suffix}`],
+            key: process.env[`FIREBASE_PRIVATE_KEY${suffix}`],
+        });
+    }
+    return clients[suffix];
+};
+
+const getProjectId = (app = APP.USER) => process.env[`FIREBASE_PROJECT_ID${suffixFor(app)}`];
+
+// Backwards-compatible default (USER app) for existing imports.
+const firebaseAuthClient = getFirebaseClient(APP.USER);
+const FIREBASE_PROJECT_ID = getProjectId(APP.USER);
+
+module.exports = {
+    firebaseAuthClient,
+    FIREBASE_PROJECT_ID,
+    getFirebaseClient,
+    getProjectId,
+    APP,
+};

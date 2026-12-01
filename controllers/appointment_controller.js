@@ -1199,17 +1199,17 @@ const getTodaysAppointmentsDoctor = async (req, res) => {
         // Map user profile images to S3 URLs
         const appointments = await Promise.all(
             appointment.map(async appt => {
-                const userData = { ...appt.User?.dataValues };
+                const userData = { ...(appt.user?.dataValues || {}) };
 
-                if (userData.Files?.files_url) {
-                    userData.profile_image_url = await FileFunctions.getFromS3(userData.Files.files_url);
+                if (userData.file?.files_url) {
+                    userData.profile_image_url = await FileFunctions.getFromS3(userData.file.files_url);
                 } else {
                     userData.profile_image_url = null;
                 }
 
                 return {
                     ...appt.dataValues,
-                    User: userData
+                    user: userData
                 };
             })
         );

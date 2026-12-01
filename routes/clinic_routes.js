@@ -7,13 +7,20 @@ const {
         createClinic,
         addDoctorClinic,
         addDoctorClinicByAdmin,
-        getMyClinics
+        getMyClinics,
+        updateClinicbydoctor,
+        ClinicupdatebyAdmin,
+        deleteClinicbydoctor,
+        deleteClinicbyAdmin
     }
 } = require('../controllers');
 const {
     ClinicValidator: {
         clinicValidator,
-        doctorClinicValidator
+        doctorClinicValidator,
+        updateClinicValidator,
+        deleteClinicValidator,
+        deleteClinicByAdminValidator
     },
     DoctorValidator: {
         fetchSingleDoctorValidator
@@ -110,5 +117,72 @@ module.exports = [
             plugins: formPlugin
         },
         handler: addDoctorClinicByAdmin
+    },
+     {
+        method: 'PUT',
+        path: '/doctor/clinic/{clinic_id}',
+        options: {
+            description: 'Update my clinic - doctor',
+            tags,
+            pre: [SessionValidator],
+            validate: {
+                headers: HeaderValidator,
+                params: deleteClinicValidator,
+                payload: updateClinicValidator,
+                failAction
+            },
+            payload: multipartPayload,
+            plugins: formPlugin
+        },
+        handler: updateClinicbydoctor
+    },
+    {
+        method: 'DELETE',
+        path: '/doctor/clinic/{clinic_id}',
+        options: {
+            description: 'Delete my clinic',
+            tags,
+            pre: [SessionValidator],
+            validate: {
+                headers: HeaderValidator,
+                params: deleteClinicValidator,
+                failAction
+            }
+        },
+        handler: deleteClinicbydoctor
+    },
+ 
+    {
+        method: 'PUT',
+        path: '/admin/doctor/{doctor_id}/clinic/{clinic_id}',
+        options: {
+            description: 'Update clinic of doctor',
+            tags,
+            pre: [SessionValidator],
+            validate: {
+                headers: HeaderValidator,
+                params: deleteClinicByAdminValidator,
+                payload: updateClinicValidator,
+                failAction
+            },
+            payload: multipartPayload,
+            plugins: formPlugin
+        },
+        handler: ClinicupdatebyAdmin
+    },
+    {
+        method: 'DELETE',
+        path: '/admin/doctor/{doctor_id}/clinic/{clinic_id}',
+        options: {
+            description: 'Delete clinic of doctor',
+            tags,
+            pre: [SessionValidator],
+            validate: {
+                headers: HeaderValidator,
+                params: deleteClinicByAdminValidator,
+                failAction
+            }
+        },
+        handler: deleteClinicbyAdmin
     }
 ]

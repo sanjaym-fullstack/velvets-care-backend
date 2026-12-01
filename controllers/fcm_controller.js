@@ -1,5 +1,6 @@
 const { Users, Doctors } = require('../models');
 const { PushNotificationFunctions } = require('../helpers');
+const { APP } = require('../config/firebaseClient');
 
 const saveFcmToken = async (req, res) => {
     try {
@@ -33,10 +34,18 @@ const testNotification = async (req, h) => {
         
         const { fcm_token, title, body } = req.payload;
 
+        // Doctor app and user app are separate Firebase projects.
+        const app = session_user.doctor_id ? APP.DOCTOR : APP.USER;
+
         const result = await PushNotificationFunctions.pushNotification.send(
             fcm_token,
             title || 'Test Notification',
-            body || 'FCM push is working successfully 🚀'
+            body || 'FCM push is working successfully 🚀',
+            null,
+            null,
+            {},
+            session_user.doctor_id || session_user.user_id || null,
+            app
         );
 
         return h.response({

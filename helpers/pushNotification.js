@@ -1,5 +1,5 @@
 
-const { firebaseAuthClient, FIREBASE_PROJECT_ID } = require('../config/firebaseClient');
+const { getFirebaseClient, getProjectId, APP } = require('../config/firebaseClient');
 
 class PushNotification {
     static instance = null;
@@ -13,8 +13,11 @@ class PushNotification {
         return PushNotification.instance;
     }
 
-    async send(deviceId, title, body, image = null, category = null, extras = {}, userId = null) {
+    async send(deviceId, title, body, image = null, category = null, extras = {}, userId = null, app = APP.USER) {
         try {
+            // Each mobile app (user / doctor) has its own Firebase project + service account.
+            const firebaseAuthClient = getFirebaseClient(app);
+            const projectId = getProjectId(app);
             const token = await firebaseAuthClient.getAccessToken();
             const normCategory = category ? category.trim().toLowerCase() : null;
 
@@ -45,7 +48,7 @@ class PushNotification {
                 },
             };
 
-            return await this.sendWithRetry(payload, token, userId, deviceId);
+            return await this.sendWithRetry(payload, token, userId, deviceId, projectId, firebaseAuthClient);
 
         } catch (error) {
             console.log(`FCM Send Failed for user ${userId}: ${error.message}`);
@@ -53,7 +56,7 @@ class PushNotification {
         }
     }
 
-    async sendWithRetry(payload, token, userId, deviceId, maxRetries = 2) {
+    async sendWithRetry(payload, token, userId, deviceId, projectId, firebaseAuthClient, maxRetries = 2) {
         let lastError = null;
 
         for (let attempt = 1; attempt <= maxRetries; attempt++) {
@@ -62,7 +65,7 @@ class PushNotification {
 
             try {
                 const response = await fetch(
-                    `https://fcm.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/messages:send`,
+                    `https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`,
                     {
                         method: 'POST',
                         headers: {
