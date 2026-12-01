@@ -99,6 +99,7 @@ const precheckAndCreateOrder = async (req, res) => {
             raw: true
         });
         if (!user || !doctor) throw new Error('Invalid user or doctor');
+        if (doctor.status === false || doctor.verified === false) throw new Error('Doctor is not available');
 
         const appointmentDate = parseAnyDate(appointment_date);
         const appointmentDay = appointmentDate.toLocaleDateString('en-IN', { weekday: 'long' });
@@ -162,6 +163,8 @@ const confirmAppointment = async (req, res) => {
         } = req.payload;
 
         const doctor = await Doctors.findOne({ where: { id: doctor_id } });
+        if (!doctor) throw new Error('Doctor not found');
+        if (doctor.status === false || doctor.verified === false) throw new Error('Doctor is not available');
         const fee = doctor.consultation_fee || 500;
 
         const appointment = await Appointments.create({
@@ -983,8 +986,9 @@ const checkDoctorAvailability = async (req, res) => {
         const user = await Users.findByPk(session_user.user_id);
         const doctor = await Doctors.findByPk(doctor_id, { raw: true });
         if (!user || !doctor) throw new Error('Invalid user or doctor');
+        if (doctor.status === false || doctor.verified === false) throw new Error('Doctor is not available');
 
-        // 4️⃣  Day / time translation
+        // 4️⃣ Day / time translation
         const appointmentDate = parseAnyDate(appointment_date);
         const appointmentDay = appointmentDate.toLocaleDateString('en-IN', { weekday: 'long' });
 
@@ -1048,6 +1052,7 @@ const getDoctorAvailableTimeSlots = async (req, res) => {
         if (session_user.role != 'ADMIN' && !user) throw new Error('Invalid user')
         const doctor = await Doctors.findByPk(doctor_id, { raw: true });
         if (!doctor) throw new Error('Invalid doctor');
+        if (doctor.status === false || doctor.verified === false) throw new Error('Doctor is not available');
 
         // 5️⃣ Translate weekday
         const appointmentDay = appointmentDate.toLocaleDateString('en-IN', { weekday: 'long' });
