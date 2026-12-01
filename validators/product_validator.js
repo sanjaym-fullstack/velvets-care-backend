@@ -161,6 +161,10 @@ const fetchAdminProductValidator = Joi.object({
 });
 
 const fetchUserProductValidator = Joi.object({
+    id: Joi.number().integer().optional().messages({
+        'number.base': 'Product ID must be a number',
+        'number.integer': 'Product ID must be an integer',
+    }),
     page: Joi.number().integer().min(1).default(1).messages({
         'number.base': 'Page must be a number',
         'number.integer': 'Page must be an integer',

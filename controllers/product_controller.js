@@ -463,6 +463,7 @@ const UserProducts = async (req, res) => {
         }
 
         const {
+            id,
             page = 1,
             limit = 10,
             search = '',
@@ -479,6 +480,10 @@ const UserProducts = async (req, res) => {
         const where = {
             is_active: true
         };
+
+        if (id) {
+            where.id = parseInt(id);
+        }
 
         if (search) {
 
