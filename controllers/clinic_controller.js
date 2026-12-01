@@ -236,12 +236,7 @@ const deleteClinicbydoctor = async (req, res) => {
         if (!session_user.doctor_id) throw new Error('Doctor access required');
 
         const { clinic_id } = req.params;
-        const clinic = await Clinics.findOne({
-            where: { id: clinic_id, doctor_id: session_user.doctor_id },
-            attributes: ['id'],
-            raw: true
-        });
-        if (!clinic) throw new Error('Clinic not found');
+        await assertClinicBelongsToDoctor(clinic_id, session_user.doctor_id);
 
         await Clinics.destroy({
             where: { id: clinic_id }
@@ -267,12 +262,7 @@ const deleteClinicbyAdmin = async (req, res) => {
         if (session_user.role !== 'ADMIN') throw new Error('Unauthorized');
 
         const { clinic_id, doctor_id } = req.params;
-        const clinic = await Clinics.findOne({
-            where: { id: clinic_id, doctor_id: doctor_id },
-            attributes: ['id'],
-            raw: true
-        });
-        if (!clinic) throw new Error('Clinic not found');
+        await assertClinicBelongsToDoctor(clinic_id, doctor_id);
 
         await Clinics.destroy({
             where: { id: clinic_id }
