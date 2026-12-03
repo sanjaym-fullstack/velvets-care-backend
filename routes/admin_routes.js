@@ -15,11 +15,28 @@ const {
     }
 } = require('../controllers');
 const {
+    RoleController: {
+        getAllRoles,
+        getPermissions,
+        createRole,
+        updateRole,
+        deleteRole,
+        assignRoleToAdmin
+    }
+} = require('../controllers');
+const {
     AdminValidator: {
         login_admin,
         verify_otp_admin_validotor,
         update_admin_profile,
         Create_admin
+    },
+    RoleValidator: {
+        roleIdParam,
+        adminIdParam,
+        createRoleValidator,
+        updateRoleValidator,
+        assignRoleValidator
     },
     HeaderValidator,
 } = require('../validators');
@@ -145,5 +162,113 @@ module.exports = [
             }
         },
         handler: createAdmin,
+    },
+    {
+        method: 'GET',
+        path: '/admin/roles',
+        options: {
+            description: 'Get all roles',
+            tags,
+            pre: [SessionValidator],
+            validate: {
+                headers: HeaderValidator,
+                failAction: (request, h, err) => {
+                    const errors = err.details.map(e => e.message);
+                    throw Boom.badRequest(errors.join(', '));
+                }
+            }
+        },
+        handler: getAllRoles,
+    },
+    {
+        method: 'GET',
+        path: '/admin/permissions',
+        options: {
+            description: 'Get all available permissions/features for role creation',
+            tags,
+            pre: [SessionValidator],
+            validate: {
+                headers: HeaderValidator,
+                failAction: (request, h, err) => {
+                    const errors = err.details.map(e => e.message);
+                    throw Boom.badRequest(errors.join(', '));
+                }
+            }
+        },
+        handler: getPermissions,
+    },
+    {
+        method: 'POST',
+        path: '/admin/roles',
+        options: {
+            description: 'Create a role',
+            tags,
+            pre: [SessionValidator],
+            validate: {
+                headers: HeaderValidator,
+                payload: createRoleValidator,
+                failAction: (request, h, err) => {
+                    const errors = err.details.map(e => e.message);
+                    throw Boom.badRequest(errors.join(', '));
+                }
+            }
+        },
+        handler: createRole,
+    },
+    {
+        method: 'PUT',
+        path: '/admin/roles/{role_id}',
+        options: {
+            description: 'Update a role',
+            tags,
+            pre: [SessionValidator],
+            validate: {
+                headers: HeaderValidator,
+                params: roleIdParam,
+                payload: updateRoleValidator,
+                failAction: (request, h, err) => {
+                    const errors = err.details.map(e => e.message);
+                    throw Boom.badRequest(errors.join(', '));
+                }
+            }
+        },
+        handler: updateRole,
+    },
+    {
+        method: 'DELETE',
+        path: '/admin/roles/{role_id}',
+        options: {
+            description: 'Delete a role',
+            tags,
+            pre: [SessionValidator],
+            validate: {
+                headers: HeaderValidator,
+                params: roleIdParam,
+                failAction: (request, h, err) => {
+                    const errors = err.details.map(e => e.message);
+                    throw Boom.badRequest(errors.join(', '));
+                }
+            }
+        },
+        handler: deleteRole,
+    },
+    {
+        method: 'POST',
+        path: '/admin/admins/{admin_id}/role',
+        options: {
+            description: 'Assign role to an admin',
+            tags,
+            pre: [SessionValidator],
+            validate: {
+                headers: HeaderValidator,
+                params: adminIdParam,
+                payload: assignRoleValidator,
+                failAction: (request, h, err) => {
+                    const errors = err.details.map(e => e.message);
+                    throw Boom.badRequest(errors.join(', '));
+                }
+            }
+        },
+        handler: assignRoleToAdmin,
     }
 ];

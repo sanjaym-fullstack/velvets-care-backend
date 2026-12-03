@@ -5,6 +5,7 @@ module.exports = {
     Accounts: 'accounts',
     Files: 'files',
     Admins: 'admins',
+    Roles: 'roles',
     Banners: 'banners',
     Doctors: 'doctors',
     Doctorsavailabilities: 'doctorsavailabilities',

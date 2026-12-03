@@ -6,6 +6,7 @@ module.exports = {
   Otps: require('./otp'),
   Files: require('./files'),
   Admins: require('./admins'),
+  Roles: require('./roles'),
   Banners: require('./banners'),
   Doctors: require('./doctors'),
   Doctorsavailability: require('./doctoravailability'),
