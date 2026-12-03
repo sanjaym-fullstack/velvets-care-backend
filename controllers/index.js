@@ -3,6 +3,7 @@ module.exports = {
     ShopsControllers: require('./shops_controllers'),
     ReverseGeocodeController: require('./reverseGeocode'),
     AdminController: require('./admin_controller'),
+    RoleController: require('./role_controller'),
     BannerController: require('./banner_controller'),
     DoctorController: require('./doctors_controller'),
     DoctorAuthController: require('./doctor_auth_controller'),

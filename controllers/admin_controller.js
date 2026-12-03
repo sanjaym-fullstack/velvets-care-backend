@@ -3,7 +3,8 @@ const {
     Otps,
     Files,
     Users,
-    Doctors
+    Doctors,
+    Roles
 } = require('../models')
 const {
     Op
@@ -109,8 +110,8 @@ const verify_otp_admin = async (req, res) => {
                 message: 'Invalid OTP',
             })
         }
-        const access_token = await JWTFunctions.generateToken({ email: email, id: admin.id, role: 'ADMIN' }, '1h');
-        const refresh_token = await JWTFunctions.generateToken({ email: email, id: admin.id, role: 'ADMIN' }, '1d');
+        const access_token = await JWTFunctions.generateToken({ email: email, id: admin.id, role: 'ADMIN', role_id: admin.role_id || null }, '1h');
+        const refresh_token = await JWTFunctions.generateToken({ email: email, id: admin.id, role: 'ADMIN', role_id: admin.role_id || null }, '1d');
         await Admins.update({
             access_token: access_token,
             refresh_token: refresh_token,
@@ -120,6 +121,13 @@ const verify_otp_admin = async (req, res) => {
             }
         })
         await Otps.destroy({ where: { id: admin.otp_id } })
+        let rules = null;
+        if (admin.role_id) {
+          const role = await Roles.findOne({ where: { role_id: admin.role_id }, raw: true });
+          if (role) {
+            rules = role.permissions ? JSON.parse(role.permissions) : {};
+          }
+        }
         return res.response({
             success: true,
             message: 'OTP verified successfully',
@@ -129,7 +137,9 @@ const verify_otp_admin = async (req, res) => {
                 admin: {
                     id: admin.id,
                     name: admin.name,
-                    email: admin.email
+                    email: admin.email,
+                    role_id: admin.role_id || null,
+                    rules
                 }
             }
         })
@@ -201,14 +211,19 @@ const createAdmin = async (req, res) => {
         if (!session_user) {
             throw new Error('Session expired');
         }
-        const { name, email } = req.payload;
+        const { name, email, role_id } = req.payload;
         const admin_existing = await Admins.findOne({ where: { email: email } });
         if (admin_existing) {
             throw new Error('Admin already exists');
         }
+        if (role_id !== undefined && role_id !== null) {
+          const role = await Roles.findOne({ where: { role_id } });
+          if (!role) throw new Error('Role not found');
+        }
         const admin = await Admins.create({
             name: name,
-            email: email
+            email: email,
+            role_id: role_id || null
         });
         return res.response({
             success: true,

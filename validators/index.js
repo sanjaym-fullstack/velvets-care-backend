@@ -11,6 +11,7 @@ module.exports = {
     UserValidators: require('./users_validators'),
     ShopValidators: require('./shop_validators'),
     AdminValidator: require('./admin_validator'),
+    RoleValidator: require('./role_validator'),
     BannerValidator: require('./banner_validator'),
     DoctorValidator: require('./doctor_validator'),
     DoctorAuthValidator: require('./doctor_auth_validator'),

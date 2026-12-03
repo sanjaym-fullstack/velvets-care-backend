@@ -48,6 +48,10 @@ const Create_admin = Joi.object({
         'string.empty': 'Email is required',
         'any.required': 'Email is required',
     }),
+    role_id: Joi.number().integer().optional().messages({
+        'number.base': 'Role ID must be a number',
+        'number.integer': 'Role ID must be an integer',
+    }),
 })
 module.exports = {
     login_admin,
