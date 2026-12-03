@@ -231,9 +231,49 @@ const assignRoleToAdmin = async (req, res) => {
   }
 };
 
+const getAdminPermissions = async (req, res) => {
+  try {
+    const { admin_id } = req.params;
+    if (!admin_id) throw new Error('Admin ID is required');
+
+    const admin = await Admins.findByPk(admin_id, { attributes: ['id', 'name', 'email', 'role_id'], raw: true });
+    if (!admin) throw new Error('Admin not found');
+
+    let permissions = null;
+    let role_name = null;
+    if (admin.role_id !== null && admin.role_id !== undefined) {
+      const role = await Roles.findOne({ where: { role_id: admin.role_id }, attributes: ['name', 'permissions'], raw: true });
+      if (role) {
+        role_name = role.name;
+        permissions = role.permissions ? JSON.parse(role.permissions) : {};
+      }
+    }
+
+    return res.response({
+      success: true,
+      message: 'Admin permissions fetched successfully',
+      data: {
+        admin_id: admin.id,
+        name: admin.name,
+        email: admin.email,
+        role_id: admin.role_id || null,
+        role_name,
+        permissions
+      }
+    }).code(200);
+  } catch (error) {
+    console.error(error);
+    return res.response({
+      success: false,
+      message: error.message || 'Something went wrong'
+    }).code(200);
+  }
+};
+
 module.exports = {
   getAllRoles,
   getPermissions,
+  getAdminPermissions,
   createRole,
   updateRole,
   deleteRole,
