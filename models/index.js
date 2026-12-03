@@ -7,6 +7,7 @@ module.exports = {
   Files: require('./files'),
   Admins: require('./admins'),
   Roles: require('./roles'),
+  Permissions: require('./permissions'),
   Banners: require('./banners'),
   Doctors: require('./doctors'),
   Doctorsavailability: require('./doctoravailability'),

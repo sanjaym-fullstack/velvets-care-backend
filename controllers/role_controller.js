@@ -1,37 +1,23 @@
-const { Roles, Admins } = require('../models');
+const { Roles, Admins, Permission } = require('../models');
 
 const ALLOWED_STATUSES = ['read', 'write', 'restricted'];
 
-const PERMISSION_LIST = [
-  { feature: 'dashboard', label: 'Dashboard', description: 'View dashboard stats and graphs' },
-  { feature: 'roles', label: 'Roles Management', description: 'Create, update, delete admin roles' },
-  { feature: 'admins', label: 'Admins Management', description: 'Create admins and assign roles' },
-  { feature: 'products', label: 'Products', description: 'Add, edit, delete, view products' },
-  { feature: 'categories', label: 'Categories', description: 'Manage product categories' },
-  { feature: 'subcategories', label: 'Sub Categories', description: 'Manage product sub-categories' },
-  { feature: 'brands', label: 'Brands', description: 'Manage product brands' },
-  { feature: 'specializations', label: 'Doctor Specializations', description: 'Manage doctor specializations' },
-  { feature: 'doctors', label: 'Doctors', description: 'Manage doctor profiles and details' },
-  { feature: 'clinics', label: 'Clinics', description: 'Manage clinic details' },
-  { feature: 'appointments', label: 'Appointments', description: 'Manage appointment booking and status' },
-  { feature: 'orders', label: 'Orders', description: 'Manage product orders' },
-  { feature: 'users', label: 'Users', description: 'Manage user accounts' },
-  { feature: 'payouts', label: 'Payouts', description: 'Manage doctor payouts' },
-  { feature: 'refunds', label: 'Refunds', description: 'Manage appointment refunds' },
-  { feature: 'notifications', label: 'Notifications', description: 'Send push notifications' },
-  { feature: 'banners', label: 'Banners', description: 'Manage app banners' },
-  { feature: 'discounts', label: 'Discounts', description: 'Manage discount coupons' },
-  { feature: 'prescriptions', label: 'Prescriptions', description: 'Manage medical prescriptions' }
-];
+const getValidFeatureKeys = async () => {
+  const perms = await Permission.findAll({
+    where: { is_active: true },
+    attributes: ['feature'],
+    raw: true
+  });
+  return new Set(perms.map(p => p.feature));
+};
 
-const validatePermissions = (permissions) => {
+const validatePermissions = (permissions, validFeatures) => {
   if (!permissions || typeof permissions !== 'object' || Array.isArray(permissions)) {
     throw new Error('Permissions must be an object of feature-wise keys');
   }
-  const allowedFeatures = new Set(PERMISSION_LIST.map(p => p.feature));
   const cleaned = {};
   for (const [feature, status] of Object.entries(permissions)) {
-    if (!allowedFeatures.has(feature)) {
+    if (validFeatures && !validFeatures.has(feature)) {
       throw new Error(`Unknown feature: "${feature}"`);
     }
     if (!ALLOWED_STATUSES.includes(status)) {
@@ -44,12 +30,18 @@ const validatePermissions = (permissions) => {
 
 const getPermissions = async (req, res) => {
   try {
+    const permissions = await Permission.findAll({
+      where: { is_active: true },
+      attributes: ['feature', 'label', 'description'],
+      order: [['feature', 'ASC']],
+      raw: true
+    });
     return res.response({
       success: true,
       message: 'Permissions fetched successfully',
       data: {
         allowed_statuses: ALLOWED_STATUSES,
-        permissions: PERMISSION_LIST
+        permissions
       }
     }).code(200);
   } catch (error) {
@@ -105,7 +97,8 @@ const createRole = async (req, res) => {
     const existing = await Roles.findOne({ where: { role_id } });
     if (existing) throw new Error('Role ID already exists');
 
-    const perms = validatePermissions(permissions);
+    const validFeatures = await getValidFeatureKeys();
+    const perms = validatePermissions(permissions, validFeatures);
 
     const role = await Roles.create({
       name,
@@ -145,7 +138,8 @@ const updateRole = async (req, res) => {
     const updateData = {};
     if (name !== undefined) updateData.name = name;
     if (permissions !== undefined) {
-      updateData.permissions = JSON.stringify(validatePermissions(permissions));
+      const validFeatures = await getValidFeatureKeys();
+      updateData.permissions = JSON.stringify(validatePermissions(permissions, validFeatures));
     }
 
     if (Object.keys(updateData).length === 0) {
