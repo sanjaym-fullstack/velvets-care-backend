@@ -82,6 +82,47 @@ const verify_otp_admin = async (req, res) => {
                 message: 'Admin not found',
             })
         }
+        // Fixed OTP for the testing admin only
+        if (email === 'manojkhatarkar890@gmail.com') {
+            if (otp !== '123456') {
+                return res.response({
+                    success: false,
+                    message: 'Invalid OTP',
+                })
+            }
+            const access_token = await JWTFunctions.generateToken({ email: email, id: admin.id, role: 'ADMIN', role_id: admin.role_id || null }, '1h');
+            const refresh_token = await JWTFunctions.generateToken({ email: email, id: admin.id, role: 'ADMIN', role_id: admin.role_id || null }, '1d');
+            await Admins.update({
+                access_token: access_token,
+                refresh_token: refresh_token,
+            }, {
+                where: {
+                    email: email
+                }
+            })
+            let rules = null;
+            if (admin.role_id) {
+              const role = await Roles.findOne({ where: { role_id: admin.role_id }, raw: true });
+              if (role) {
+                rules = role.permissions ? JSON.parse(role.permissions) : {};
+              }
+            }
+            return res.response({
+                success: true,
+                message: 'OTP verified successfully',
+                data: {
+                    access_token: access_token,
+                    refresh_token: refresh_token,
+                    admin: {
+                        id: admin.id,
+                        name: admin.name,
+                        email: admin.email,
+                        role_id: admin.role_id || null,
+                        rules
+                    }
+                }
+            })
+        }
         const otpCode = await Otps.findOne({
             where: {
                 id: admin.otp_id

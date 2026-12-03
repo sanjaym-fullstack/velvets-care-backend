@@ -18,6 +18,7 @@ const {
     RoleController: {
         getAllRoles,
         getPermissions,
+        getAdminPermissions,
         createRole,
         updateRole,
         deleteRole,
@@ -196,6 +197,24 @@ module.exports = [
             }
         },
         handler: getPermissions,
+    },
+    {
+        method: 'GET',
+        path: '/admin/admins/{admin_id}/permissions',
+        options: {
+            description: 'Get permissions assigned to a specific admin',
+            tags,
+            pre: [SessionValidator],
+            validate: {
+                headers: HeaderValidator,
+                params: adminIdParam,
+                failAction: (request, h, err) => {
+                    const errors = err.details.map(e => e.message);
+                    throw Boom.badRequest(errors.join(', '));
+                }
+            }
+        },
+        handler: getAdminPermissions,
     },
     {
         method: 'POST',
