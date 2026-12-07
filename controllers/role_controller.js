@@ -1,9 +1,9 @@
-const { Roles, Admins, Permission } = require('../models');
+const { Roles, Admins, Permissions } = require('../models');
 
 const ALLOWED_STATUSES = ['read', 'write', 'restricted'];
 
 const getValidFeatureKeys = async () => {
-  const perms = await Permission.findAll({
+  const perms = await Permissions.findAll({
     where: { is_active: true },
     attributes: ['feature'],
     raw: true
@@ -30,7 +30,7 @@ const validatePermissions = (permissions, validFeatures) => {
 
 const getPermissions = async (req, res) => {
   try {
-    const permissions = await Permission.findAll({
+    const permissions = await Permissions.findAll({
       where: { is_active: true },
       attributes: ['feature', 'label', 'description'],
       order: [['feature', 'ASC']],
