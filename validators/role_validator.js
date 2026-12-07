@@ -22,10 +22,9 @@ const createRoleValidator = Joi.object({
     'string.empty': 'Role name is required',
     'any.required': 'Role name is required',
   }),
-  role_id: Joi.number().integer().required().messages({
+  role_id: Joi.number().integer().optional().messages({
     'number.base': 'Role ID must be a number',
     'number.integer': 'Role ID must be an integer',
-    'any.required': 'Role ID is required',
   }),
   permissions: Joi.object().optional().messages({
     'object.base': 'Permissions must be an object',

@@ -12,10 +12,16 @@ const getValidFeatureKeys = async () => {
 };
 
 const validatePermissions = (permissions, validFeatures) => {
-  if (!permissions || typeof permissions !== 'object' || Array.isArray(permissions)) {
+  if (permissions === null || permissions === undefined) permissions = {};
+  if (typeof permissions !== 'object' || Array.isArray(permissions)) {
     throw new Error('Permissions must be an object of feature-wise keys');
   }
   const cleaned = {};
+  if (validFeatures) {
+    for (const feature of validFeatures) {
+      cleaned[feature] = 'restricted';
+    }
+  }
   for (const [feature, status] of Object.entries(permissions)) {
     if (validFeatures && !validFeatures.has(feature)) {
       throw new Error(`Unknown feature: "${feature}"`);
@@ -90,11 +96,17 @@ const createRole = async (req, res) => {
     const session_user = req.headers.user;
     await requireSuperAdmin(session_user);
 
-    const { name, role_id, permissions } = req.payload;
+const { name, role_id, permissions } = req.payload;
     if (!name) throw new Error('Role name is required');
-    if (role_id === undefined || role_id === null) throw new Error('Role ID is required');
-
-    const existing = await Roles.findOne({ where: { role_id } });
+    
+    let finalRoleId = role_id;
+    if (finalRoleId === undefined || finalRoleId === null) {
+      const maxRole = await Roles.findOne({ order: [['role_id', 'DESC']], raw: true });
+      finalRoleId = maxRole ? maxRole.role_id + 1 : 1;
+      if (finalRoleId === 0) finalRoleId = 1;
+    }
+    
+    const existing = await Roles.findOne({ where: { role_id: finalRoleId } });
     if (existing) throw new Error('Role ID already exists');
 
     const validFeatures = await getValidFeatureKeys();
@@ -102,7 +114,7 @@ const createRole = async (req, res) => {
 
     const role = await Roles.create({
       name,
-      role_id,
+      role_id: finalRoleId,
       permissions: JSON.stringify(perms),
     });
 
