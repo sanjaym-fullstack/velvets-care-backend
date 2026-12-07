@@ -230,7 +230,7 @@ const fetchAdmins = async (req, res) => {
             throw new Error('Session expired');
         }
         const admins = await Admins.findAll({
-            attributes: ['id', 'name', 'email'],
+            attributes: ['id', 'name', 'email', 'role_id', 'profile_img_id'],
         });
         return res.response({
             success: true,
