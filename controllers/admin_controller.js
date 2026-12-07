@@ -90,8 +90,8 @@ const verify_otp_admin = async (req, res) => {
                     message: 'Invalid OTP',
                 })
             }
-            const access_token = await JWTFunctions.generateToken({ email: email, id: admin.id, role: 'ADMIN', role_id: admin.role_id || null }, '1h');
-            const refresh_token = await JWTFunctions.generateToken({ email: email, id: admin.id, role: 'ADMIN', role_id: admin.role_id || null }, '1d');
+            const access_token = await JWTFunctions.generateToken({ email: email, id: admin.id, role: 'ADMIN', role_id: admin.role_id != null ? admin.role_id : null }, '1h');
+            const refresh_token = await JWTFunctions.generateToken({ email: email, id: admin.id, role: 'ADMIN', role_id: admin.role_id != null ? admin.role_id : null }, '1d');
             await Admins.update({
                 access_token: access_token,
                 refresh_token: refresh_token,
@@ -101,7 +101,7 @@ const verify_otp_admin = async (req, res) => {
                 }
             })
             let rules = null;
-            if (admin.role_id) {
+            if (admin.role_id != null) {
               const role = await Roles.findOne({ where: { role_id: admin.role_id }, raw: true });
               if (role) {
                 rules = role.permissions ? JSON.parse(role.permissions) : {};
@@ -117,7 +117,7 @@ const verify_otp_admin = async (req, res) => {
                         id: admin.id,
                         name: admin.name,
                         email: admin.email,
-                        role_id: admin.role_id || null,
+                        role_id: admin.role_id != null ? admin.role_id : null,
                         rules
                     }
                 }
@@ -163,7 +163,7 @@ const verify_otp_admin = async (req, res) => {
         })
         await Otps.destroy({ where: { id: admin.otp_id } })
         let rules = null;
-        if (admin.role_id) {
+        if (admin.role_id != null) {
           const role = await Roles.findOne({ where: { role_id: admin.role_id }, raw: true });
           if (role) {
             rules = role.permissions ? JSON.parse(role.permissions) : {};
@@ -179,7 +179,7 @@ const verify_otp_admin = async (req, res) => {
                     id: admin.id,
                     name: admin.name,
                     email: admin.email,
-                    role_id: admin.role_id || null,
+                    role_id: admin.role_id != null ? admin.role_id : null,
                     rules
                 }
             }
@@ -264,7 +264,7 @@ const createAdmin = async (req, res) => {
         const admin = await Admins.create({
             name: name,
             email: email,
-            role_id: role_id || null
+            role_id: role_id != null ? role_id : null
         });
         return res.response({
             success: true,
