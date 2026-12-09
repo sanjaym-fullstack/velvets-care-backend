@@ -2,6 +2,13 @@ const { Roles, Admins, Permissions } = require('../models');
 
 const ALLOWED_STATUSES = ['read', 'write', 'restricted'];
 
+const formatError = (error) => {
+  if (error && Array.isArray(error.errors) && error.errors.length) {
+    return error.errors.map((e) => (e.path ? `${e.path}: ${e.message}` : e.message)).join(', ');
+  }
+  return (error && error.message) || 'Something went wrong';
+};
+
 const getValidFeatureKeys = async () => {
   const perms = await Permissions.findAll({
     where: { is_active: true },
@@ -54,7 +61,7 @@ const getPermissions = async (req, res) => {
     console.error(error);
     return res.response({
       success: false,
-      message: error.message || 'Something went wrong'
+      message: formatError(error)
     }).code(200);
   }
 };
@@ -86,7 +93,7 @@ const getAllRoles = async (req, res) => {
     console.error(error);
     return res.response({
       success: false,
-      message: error.message || 'Something went wrong',
+      message: formatError(error),
     }).code(200);
   }
 };
@@ -101,12 +108,14 @@ const { name, role_id, permissions } = req.payload;
     
     let finalRoleId = role_id;
     if (finalRoleId === undefined || finalRoleId === null) {
-      const maxRole = await Roles.findOne({ order: [['role_id', 'DESC']], raw: true });
+      // paranoid:false so soft-deleted rows (still covered by the DB unique
+      // constraint on role_id) are counted when picking the next id.
+      const maxRole = await Roles.findOne({ order: [['role_id', 'DESC']], paranoid: false, raw: true });
       finalRoleId = maxRole ? maxRole.role_id + 1 : 1;
-      if (finalRoleId === 0) finalRoleId = 1;
+      if (finalRoleId <= 0) finalRoleId = 1;
     }
     
-    const existing = await Roles.findOne({ where: { role_id: finalRoleId } });
+    const existing = await Roles.findOne({ where: { role_id: finalRoleId }, paranoid: false });
     if (existing) throw new Error('Role ID already exists');
 
     const validFeatures = await getValidFeatureKeys();
@@ -127,7 +136,7 @@ const { name, role_id, permissions } = req.payload;
     console.error(error);
     return res.response({
       success: false,
-      message: error.message || 'Something went wrong',
+      message: formatError(error),
     }).code(200);
   }
 };
@@ -175,7 +184,7 @@ const updateRole = async (req, res) => {
     console.error(error);
     return res.response({
       success: false,
-      message: error.message || 'Something went wrong',
+      message: formatError(error),
     }).code(200);
   }
 };
@@ -204,7 +213,7 @@ const deleteRole = async (req, res) => {
     console.error(error);
     return res.response({
       success: false,
-      message: error.message || 'Something went wrong',
+      message: formatError(error),
     }).code(200);
   }
 };
@@ -238,7 +247,7 @@ const assignRoleToAdmin = async (req, res) => {
     console.error(error);
     return res.response({
       success: false,
-      message: error.message || 'Something went wrong',
+      message: formatError(error),
     }).code(200);
   }
 };
@@ -277,7 +286,7 @@ const getAdminPermissions = async (req, res) => {
     console.error(error);
     return res.response({
       success: false,
-      message: error.message || 'Something went wrong'
+      message: formatError(error)
     }).code(200);
   }
 };
