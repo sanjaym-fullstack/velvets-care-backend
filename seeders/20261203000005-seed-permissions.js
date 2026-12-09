@@ -11,16 +11,13 @@ const DEFAULT_PERMISSIONS = [
   { feature: 'brands', label: 'Brands', description: 'Manage product brands', is_active: true },
   { feature: 'specializations', label: 'Doctor Specializations', description: 'Manage doctor specializations', is_active: true },
   { feature: 'doctors', label: 'Doctors', description: 'Manage doctor profiles and details', is_active: true },
-  { feature: 'clinics', label: 'Clinics', description: 'Manage clinic details', is_active: true },
   { feature: 'appointments', label: 'Appointments', description: 'Manage appointment booking and status', is_active: true },
   { feature: 'orders', label: 'Orders', description: 'Manage product orders', is_active: true },
   { feature: 'users', label: 'Users', description: 'Manage user accounts', is_active: true },
   { feature: 'payouts', label: 'Payouts', description: 'Manage doctor payouts', is_active: true },
-  { feature: 'refunds', label: 'Refunds', description: 'Manage appointment refunds', is_active: true },
-  { feature: 'notifications', label: 'Notifications', description: 'Send push notifications', is_active: true },
   { feature: 'banners', label: 'Banners', description: 'Manage app banners', is_active: true },
   { feature: 'discounts', label: 'Discounts', description: 'Manage discount coupons', is_active: true },
-  { feature: 'prescriptions', label: 'Prescriptions', description: 'Manage medical prescriptions', is_active: true }
+  { feature: 'payout_settings', label: 'Payout Settings', description: 'Manage payout settings for doctors', is_active: true },
 ];
 
 module.exports = {
