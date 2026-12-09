@@ -16,7 +16,6 @@ const DEFAULT_PERMISSIONS = [
   { feature: 'users', label: 'Users', description: 'Manage user accounts', is_active: true },
   { feature: 'payouts', label: 'Payouts', description: 'Manage doctor payouts', is_active: true },
   { feature: 'banners', label: 'Banners', description: 'Manage app banners', is_active: true },
-  { feature: 'discounts', label: 'Discounts', description: 'Manage discount coupons', is_active: true },
   { feature: 'payout_settings', label: 'Payout Settings', description: 'Manage payout settings for doctors', is_active: true },
 ];
 
