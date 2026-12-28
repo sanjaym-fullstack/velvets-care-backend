@@ -282,7 +282,7 @@ const createAdmin = async (req, res) => {
 const sendNotification = async (req, res) => {
     try {
         const session_user = req.headers.user;
-        if (!session_user || !session_user.is_admin) throw new Error('Unauthorized');
+        if (!session_user || session_user.role !== 'ADMIN') throw new Error('Unauthorized');
 
         const { user_ids, doctor_ids, title, body, send_to_all } = req.payload;
 

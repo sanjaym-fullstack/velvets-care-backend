@@ -1,4 +1,4 @@
-const { Users, Doctors, Notifications } = require('../models');
+const { Users, Doctors, Notifications, Admins } = require('../models');
 const { Op } = require('sequelize');
 const { pushNotification } = require('./pushNotification');
 const { APP } = require('../config/firebaseClient');
@@ -129,7 +129,7 @@ const sendToAllAdmins = async (title, body, extras = {}) => {
     // Every admin gets the in-app row; only the ones holding a device token
     // get the push. Filtering on the token first meant an admin without a
     // token saw nothing at all.
-    const admins = await Users.findAll({ where: { is_admin: true } });
+    const admins = await Admins.findAll({ where: { role_id: 0 } });
     if (!admins.length) return;
 
     await Notifications.bulkCreate(admins.map(a => ({
