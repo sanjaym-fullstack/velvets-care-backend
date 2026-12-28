@@ -96,22 +96,24 @@ const createCheckout = async (req, res) => {
         });
 
         // Send Email Notification to User (optional — phone-only users have no email)
+        // NOTE: do NOT claim "Order Placed" here — payment is still pending.
+        // The placement confirmation is sent in verifyPayment after capture.
         const user = await Users.findByPk(session_user.user_id);
         if (user?.email) {
             try {
-                const subject = 'Order Placed Successfully';
-                const message = `Hi ${user.name}, your order #${order.id} has been placed.`;
+                const subject = 'Order Initiated – Payment Pending';
+                const message = `Hi ${user.name}, order #${order.id} (₹${calculatedTotal}) has been created. Complete payment to confirm your order.`;
                 await MailFunctions.sendHtmlMailToSingleReceiver(
                     user.email, user.name, process.env.MAIL_USER, 'Velvets Care', subject, message
                 );
             } catch (e) {
-                console.error('Order confirmation email failed:', e.message);
+                console.error('Order initiation email failed:', e.message);
             }
         }
 
         NotificationHelper.sendToUser(session_user.user_id,
-            'Order Placed',
-            `Your order #${order.id} of ₹${calculatedTotal} has been placed successfully.`,
+            'Order Initiated',
+            `Your order #${order.id} of ₹${calculatedTotal} has been initiated. Complete payment to confirm.`,
             { order_id: order.id, total: calculatedTotal }
         );
 
@@ -168,8 +170,8 @@ const verifyPayment = async (req, res) => {
         }, { where: { id: order_id } });
 
         NotificationHelper.sendToUser(order.user_id,
-            'Payment Confirmed',
-            `Payment of ₹${order.total_amount} for order #${order.id} has been confirmed.`,
+            'Order Placed',
+            `Payment of ₹${order.total_amount} for order #${order.id} has been confirmed. Your order is placed successfully.`,
             { order_id: order.id, payment_id: razorpay_payment_id }
         );
 

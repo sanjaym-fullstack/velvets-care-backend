@@ -1509,10 +1509,11 @@ const adminCreateAppointmentWithPaymentLink = async (req, res) => {
         appointment.order_id = paymentLink.id;
         await appointment.save();
 
-        // Notify patient
+        // Notify patient — payment is still pending at this point, so do not
+        // claim the appointment is "Booked/Confirmed" yet.
         NotificationHelper.sendToUser(appointment.patient_id,
-            'Appointment Booked',
-            `Your appointment with Dr. ${doctor.name} on ${appointment_date} at ${appointment_time} has been booked. Payment link sent.`,
+            'Appointment Initiated',
+            `Your appointment with Dr. ${doctor.name} on ${appointment_date} at ${appointment_time} has been created. Complete payment to confirm.`,
             { appointment_id: appointment.id }
         );
 
