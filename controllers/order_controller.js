@@ -84,6 +84,14 @@ const fetchOrdersAdmin = async (req, res) => {
 
         const mappedOrders = await Promise.all(orderRows.map(async (order) => {
             const json = order.toJSON();
+            const ist = (d) => d ? new Intl.DateTimeFormat('en-IN', {
+              timeZone: 'Asia/Kolkata',
+              year: 'numeric', month: '2-digit', day: '2-digit',
+              hour: '2-digit', minute: '2-digit', second: '2-digit',
+              hour12: true,
+            }).format(new Date(d)) : null;
+            json.created_at_ist = ist(json.createdAt);
+            json.updated_at_ist = ist(json.updatedAt);
             if (json.order_items) {
                 json.order_items = await Promise.all(json.order_items.map(async (item) => {
                     if (item.product?.product_images) {
@@ -158,6 +166,15 @@ const fetchUserOrders = async (req, res) => {
 
         const mappedOrders = await Promise.all(userOrderRows.map(async (order) => {
             const json = order.toJSON();
+            // Indian Standard Time (IST) formatted timestamps for frontend display
+            const ist = (d) => d ? new Intl.DateTimeFormat('en-IN', {
+              timeZone: 'Asia/Kolkata',
+              year: 'numeric', month: '2-digit', day: '2-digit',
+              hour: '2-digit', minute: '2-digit', second: '2-digit',
+              hour12: true,
+            }).format(new Date(d)) : null;
+            json.created_at_ist = ist(json.createdAt);
+            json.updated_at_ist = ist(json.updatedAt);
             if (json.order_items) {
                 json.order_items = await Promise.all(json.order_items.map(async (item) => {
                     if (item.product?.product_images) {
